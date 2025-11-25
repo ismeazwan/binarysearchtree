@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BST Simulation - Kelompok 5</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Montserrat:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #09090b;
+            --primary: #3b82f6;
+            --accent: #8b5cf6;
+            --success: #10b981;
+            --error: #ef4444;
+            --text-main: #f4f4f5;
+            --text-muted: #cbd5e1;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* --- SLIDES SYSTEM --- */
+        .slide-container { position: relative; width: 100%; height: 100%; }
+        
+        .slide {
+            position: absolute; inset: 0;
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+            opacity: 0; transform: scale(0.95);
+            transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            visibility: hidden;
+            background: radial-gradient(circle at center, #1c1c22 0%, #000000 100%);
+            padding: 20px;
+        }
+        
+        .slide.active { opacity: 1; transform: scale(1); visibility: visible; z-index: 10; }
+
+        /* --- UI ELEMENTS --- */
+        h1 {
+            font-size: 3rem; font-weight: 800;
+            background: linear-gradient(135deg, #fff 0%, var(--primary) 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem; text-align: center; letter-spacing: -1px;
+        }
+        
+        h2 { 
+            font-size: 1.5rem; color: var(--accent); margin-bottom: 2rem; 
+            text-transform: uppercase; letter-spacing: 2px;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 2rem;
+            max-width: 1000px;
+            width: 90%;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+            max-height: 85vh;
+            overflow-y: auto;
+            text-align: center;
+        }
+
+        /* --- THEORY VISUALS --- */
+        .theory-box {
+            display: flex;
+            justify-content: center;
+            align-items: stretch;
+            margin: 30px 0;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .theory-card {
+            background: rgba(0,0,0,0.4);
+            border: 1px solid var(--primary);
+            padding: 25px;
+            border-radius: 10px;
+            width: 280px;
+            transition: 0.3s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .theory-card:hover { transform: translateY(-5px); border-color: var(--accent); }
+        .theory-card h3 { color: var(--primary); margin-bottom: 10px; font-size: 1.1rem;}
+        .theory-card p { font-size: 0.9rem; color: var(--text-muted); line-height: 1.5; }
+        .theory-card ul { text-align: left; margin-top: 10px; padding-left: 20px; color: var(--text-muted); font-size: 0.9rem; }
+        .theory-card li { margin-bottom: 5px; }
+
+        .step-list {
+            text-align: left;
+            margin: 0 auto;
+            display: inline-block;
+            font-size: 1.1rem;
+            line-height: 1.8;
+        }
+        .step-list li { margin-bottom: 10px; }
+        .step-list strong { color: var(--success); }
+
+        /* --- MEMBER LIST STYLE --- */
+        .member-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .member-list li {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            padding-bottom: 5px;
+        }
+        
+        .member-list li:last-child { border-bottom: none; }
+        
+        .member-badge {
+            display: inline-block;
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--primary);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            margin-right: 10px;
+            font-weight: bold;
+        }
+
+        /* --- DYNAMIC INPUTS --- */
+        .config-bar {
+            display: flex; gap: 10px; justify-content: center; align-items: center;
+            margin-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 20px;
+        }
+
+        .input-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 15px;
+            width: 100%;
+        }
+
+        input[type="number"] {
+            width: 70px; padding: 10px; border-radius: 8px;
+            background: rgba(0,0,0,0.3); border: 1px solid var(--primary);
+            color: white; text-align: center; font-family: 'JetBrains Mono';
+        }
+
+        input[type="text"] {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--primary);
+            color: white; padding: 12px; border-radius: 8px;
+            font-family: 'JetBrains Mono', monospace;
+            text-align: center; font-size: 0.85rem; width: 100%;
+            transition: 0.3s;
+        }
+        input[type="text"]:focus { outline: none; box-shadow: 0 0 10px var(--primary); background: rgba(59,130,246,0.1); }
+        
+        .input-wrapper.is-root input { border-color: var(--accent); box-shadow: 0 0 10px rgba(139, 92, 246, 0.2); }
+        .input-wrapper.is-root::after { content: 'ROOT'; position: absolute; top: -8px; left: 10px; font-size: 0.6rem; background: var(--accent); padding: 0 5px; border-radius: 4px; color: white; }
+        .input-wrapper { position: relative; }
+
+        .btn {
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            border: none; padding: 12px 30px; border-radius: 8px;
+            color: white; font-weight: bold; cursor: pointer;
+            transition: 0.3s; margin-top: 20px; text-transform: uppercase; letter-spacing: 1px;
+        }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 0 20px var(--primary); }
+        .btn-small { padding: 8px 15px; font-size: 0.8rem; margin-top: 0; text-transform: none; letter-spacing: 0; }
+
+        /* --- VISUALIZATION --- */
+        .viz-container {
+            position: relative; width: 100%; height: 60vh;
+            margin-top: 20px; border-radius: 20px;
+            background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.05);
+            overflow: hidden;
+        }
+
+        .node {
+            position: absolute; width: 60px; height: 60px;
+            transform: translate(-50%, -50%);
+            background: rgba(15, 23, 42, 0.95);
+            border: 2px solid var(--primary); border-radius: 50%;
+            display: flex; justify-content: center; align-items: center;
+            color: white; font-weight: bold; font-size: 0.75rem;
+            z-index: 5; transition: all 0.4s ease;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px;
+        }
+
+        .node.scanning { border-color: #fbbf24; box-shadow: 0 0 30px #fbbf24; background: #451a03; transform: translate(-50%, -50%) scale(1.2); z-index: 20; color: #fbbf24; }
+        .node.found { border-color: var(--success); background: #064e3b; box-shadow: 0 0 40px var(--success); transform: translate(-50%, -50%) scale(1.3); z-index: 20; }
+        .node.rejected { opacity: 0.3; filter: grayscale(100%); }
+
+        path.connector { fill: none; stroke: #3f3f46; stroke-width: 2; transition: stroke 0.3s; }
+        path.connector.active { stroke: #fbbf24; stroke-width: 3; filter: drop-shadow(0 0 5px #fbbf24); }
+
+        /* Terminal */
+        .terminal {
+            position: absolute; bottom: 20px; left: 20px;
+            background: rgba(0,0,0,0.85); border-left: 4px solid var(--accent);
+            padding: 15px; border-radius: 0 10px 10px 0;
+            font-family: 'JetBrains Mono'; font-size: 0.8rem;
+            max-width: 400px; max-height: 150px; overflow-y: auto; z-index: 50;
+        }
+
+        .nav-controls { position: fixed; bottom: 30px; right: 30px; display: flex; gap: 15px; z-index: 100; }
+        .nav-btn { width: 50px; height: 50px; border-radius: 50%; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: white; cursor: pointer; transition: 0.3s; display: flex; align-items: center; justify-content: center; }
+        .nav-btn:hover { background: var(--primary); }
+
+    </style>
+</head>
+<body>
+
+    <div class="slide-container">
+        
+        <!-- SLIDE 1: INTRO & MEMBERS -->
+        <div class="slide active">
+            <h1>BINARY SEARCH TREE</h1>
+            <h2>Studi Kasus: Kamus Digital</h2>
+            
+            <div class="glass-panel" style="width: auto; padding: 30px 50px;">
+                <h3 style="color: var(--primary); margin-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px;">ANGGOTA KELOMPOK 5</h3>
+                <ul class="member-list">
+                    <li><span class="member-badge">01</span> Muhammad Azwan Wildan Maulana</li>
+                    <li><span class="member-badge">02</span> Syahdan Pratama</li>
+                    <li><span class="member-badge">03</span> Pragita Fernanda</li>
+                    <li><span class="member-badge">04</span> Dafa Raihan Dwi Aditiya</li>
+                    <li><span class="member-badge">05</span> Ichsan Deva Pratama</li>
+                </ul>
+                <button class="btn" onclick="moveSlide(1)">MULAI PRESENTASI &rarr;</button>
+            </div>
+        </div>
+
+        <!-- SLIDE 2: TEORI DASAR -->
+        <div class="slide">
+            <h2>TEORI DASAR BST</h2>
+            <div class="glass-panel">
+                <p style="margin-bottom: 30px; color: var(--text-main);"><strong>Binary Search Tree</strong> adalah struktur data hirarkis (pohon) yang digunakan untuk menyimpan data secara terurut agar pencarian menjadi sangat cepat.</p>
+                
+                <div class="theory-box">
+                    <div class="theory-card">
+                        <h3>LEFT</h3>
+                        <p>Anak Kiri nilainya selalu <strong>LEBIH KECIL</strong> dari Induk.</p>
+                        <div style="font-size: 2rem; color: var(--accent); margin-top: 10px;">&lt;</div>
+                    </div>
+                    
+                    <div class="theory-card" style="border-color: #fbbf24; transform: scale(1.1);">
+                        <h3 style="color: #fbbf24;">ROOT</h3>
+                        <p>Titik Pusat (Induk). Menjadi patokan perbandingan.</p>
+                        <div style="font-size: 2rem; color: #fbbf24; margin-top: 10px;">=</div>
+                    </div>
+
+                    <div class="theory-card">
+                        <h3>RIGHT</h3>
+                        <p>Anak Kanan nilainya selalu <strong>LEBIH BESAR</strong> dari Induk.</p>
+                        <div style="font-size: 2rem; color: var(--accent); margin-top: 10px;">&gt;</div>
+                    </div>
+                </div>
+                <p style="font-size: 0.9rem;">Prinsip: <em>Divide and Conquer</em> (Memecah masalah menjadi bagian kecil).</p>
+            </div>
+        </div>
+
+        <!-- SLIDE 3: CARA KERJA -->
+        <div class="slide">
+            <h2>CARA KERJA ALGORITMA</h2>
+            <div class="glass-panel" style="text-align: left; display: flex; flex-direction: column; align-items: center;">
+                
+                <div style="max-width: 600px;">
+                    <ol class="step-list">
+                        <li>Mulai dari node paling atas (<strong>ROOT</strong>).</li>
+                        <li>Bandingkan nilai <strong>TARGET</strong> dengan nilai <strong>NODE</strong> saat ini.</li>
+                        <li>Jika Target <strong>LEBIH KECIL</strong>, pindah ke cabang <strong>KIRI</strong>.</li>
+                        <li>Jika Target <strong>LEBIH BESAR</strong>, pindah ke cabang <strong>KANAN</strong>.</li>
+                        <li>Ulangi sampai data ditemukan atau tidak ada jalan lagi.</li>
+                    </ol>
+                    <div style="margin-top: 30px; padding: 20px; background: rgba(16, 185, 129, 0.1); border-left: 4px solid var(--success); font-size: 1rem; border-radius: 8px;">
+                        <strong>Inti Logika:</strong><br>
+                        "Jika saya mencari huruf <strong>R</strong> (Radio), dan saya sedang di huruf <strong>G</strong> (Gitar), saya tahu pasti R ada di kanan G. Jadi saya <strong>TIDAK PERLU</strong> membuang waktu mengecek bagian kiri (A-F)."
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 4: INPUT CONFIGURATION -->
+        <div class="slide">
+            <h2>SETUP DATABASE</h2>
+            <div class="glass-panel">
+                <div class="config-bar">
+                    <label>Jumlah Data:</label>
+                    <input type="number" id="nodeCount" min="1" max="15" value="5">
+                    <button class="btn btn-small" onclick="generateInputs()">Generate Form</button>
+                </div>
+
+                <div id="dynamicInputs" class="input-grid">
+                    <!-- Inputs injected here -->
+                </div>
+
+                <div style="text-align: center; margin-top: 30px; display: none;" id="buildBtnContainer">
+                    <button class="btn" onclick="processCustomInput()">BANGUN POHON BST &rarr;</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 5: VISUALIZATION -->
+        <div class="slide" id="vizSlide">
+            <div style="display: flex; gap: 10px; margin-bottom: 10px; justify-content: center; z-index: 50; position: relative; width: 90%;">
+                <input type="text" id="searchVal" placeholder="Cari kata di sini..." style="width: 300px; background: rgba(0,0,0,0.7);">
+                <button class="btn btn-small" onclick="executeSearch()">CARI (SCAN)</button>
+                <button class="btn btn-small" style="background: #3f3f46;" onclick="resetTreeVisuals()">RESET</button>
+            </div>
+
+            <div class="viz-container" id="treeContainer">
+                <svg id="tree-svg" width="100%" height="100%"></svg>
+            </div>
+
+            <div class="terminal" id="terminalLog">
+                <span style="color: var(--primary);">[SYSTEM READY] Menunggu Input...</span>
+            </div>
+        </div>
+
+        <!-- SLIDE 6: KESIMPULAN & APLIKASI (NEW) -->
+        <div class="slide">
+            <h2>KESIMPULAN & APLIKASI NYATA</h2>
+            <div class="glass-panel">
+                <div class="theory-box">
+                    
+                    <!-- Kiri: Efisiensi -->
+                    <div class="theory-card" style="border-color: var(--success); width: 45%; max-width: 400px;">
+                        <h3 style="color: var(--success); font-size: 1.3rem;">MENGAPA BST SUPER CEPAT?</h3>
+                        <div style="margin: 20px 0; font-size: 2.5rem;">🚀</div>
+                        <p><strong>Efisiensi Logaritmik O(log n)</strong></p>
+                        <p style="margin-top: 10px;">Jika ada <strong>1.000.000 data</strong>:</p>
+                        <ul style="list-style: none; padding: 0; margin-top: 10px;">
+                            <li style="color: var(--error);">❌ Linear Search: Butuh 1.000.000 langkah.</li>
+                            <li style="color: var(--success);">✅ BST: Hanya butuh ±20 langkah.</li>
+                        </ul>
+                    </div>
+
+                    <!-- Kanan: Aplikasi -->
+                    <div class="theory-card" style="border-color: var(--accent); width: 45%; max-width: 400px;">
+                        <h3 style="color: var(--accent); font-size: 1.3rem;">IMPLEMENTASI DUNIA NYATA</h3>
+                        <div style="margin: 20px 0; font-size: 2.5rem;">🌍</div>
+                        <ul>
+                            <li><strong>Database Indexing:</strong> (Seperti MySQL/Oracle) agar pencarian data user/produk instan.</li>
+                            <li><strong>Fitur Autocomplete:</strong> Saat Anda mengetik di Google atau HP.</li>
+                            <li><strong>Router Jaringan:</strong> Menentukan jalur paket data tercepat.</li>
+                            <li><strong>File System:</strong> Struktur folder di Laptop/Komputer.</li>
+                        </ul>
+                    </div>
+
+                </div>
+
+                <div style="margin-top: 40px;">
+                    <h1 style="font-size: 2.5rem; background: none; -webkit-text-fill-color: white;">TERIMA KASIH</h1>
+                    <p>Kelompok 5</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Controls -->
+    <div class="nav-controls">
+        <button class="nav-btn" onclick="moveSlide(-1)">&#8592;</button>
+        <button class="nav-btn" onclick="moveSlide(1)">&#8594;</button>
+    </div>
+
+    <script>
+        // --- LOGIC ---
+        class Node {
+            constructor(val) {
+                this.val = val; this.left = null; this.right = null;
+                this.x = 0; this.y = 0;
+            }
+        }
+
+        class BST {
+            constructor() { this.root = null; }
+            insert(val) {
+                const newNode = new Node(val);
+                if(!this.root) this.root = newNode;
+                else this.insertNode(this.root, newNode);
+            }
+            insertNode(node, newNode) {
+                if(newNode.val.toLowerCase() < node.val.toLowerCase()) {
+                    if(!node.left) node.left = newNode;
+                    else this.insertNode(node.left, newNode);
+                } else {
+                    if(!node.right) node.right = newNode;
+                    else this.insertNode(node.right, newNode);
+                }
+            }
+        }
+
+        // --- STATE ---
+        let tree = new BST();
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.slide');
+
+        // --- INIT ---
+        window.onload = () => { generateInputs(); }; 
+
+        // --- DYNAMIC INPUT GENERATOR ---
+        function generateInputs() {
+            const count = document.getElementById('nodeCount').value;
+            const container = document.getElementById('dynamicInputs');
+            const btnContainer = document.getElementById('buildBtnContainer');
+            
+            if(count > 15) { alert("Maksimal 15 data agar tampilan tetap rapi!"); return; }
+            if(count < 1) { alert("Minimal 1 data."); return; }
+
+            container.innerHTML = '';
+            
+            // Default words
+            const defaults = ["GITAR", "BUKU", "KAMERA", "RADIO", "MEJA", "KURSI", "LAMPU", "PINTU"];
+
+            for(let i=0; i<count; i++) {
+                const wrapper = document.createElement('div');
+                wrapper.className = `input-wrapper ${i === 0 ? 'is-root' : ''}`;
+                
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.className = 'data-input';
+                input.placeholder = i === 0 ? `Data ${i+1} (Root)` : `Data ${i+1}`;
+                input.value = i < defaults.length ? defaults[i] : ""; 
+                
+                wrapper.appendChild(input);
+                container.appendChild(wrapper);
+            }
+            
+            btnContainer.style.display = 'block';
+        }
+
+        // --- PROCESS & BUILD ---
+        function processCustomInput() {
+            const inputs = document.querySelectorAll('.data-input');
+            const values = Array.from(inputs).map(input => input.value.trim()).filter(v => v !== "");
+
+            if(values.length === 0) { alert("Isi minimal 1 data!"); return; }
+
+            tree = new BST();
+            values.forEach(v => tree.insert(v));
+
+            drawTree();
+            // Pindah ke slide vizualization (Slide ke-5, index 4)
+            // Namun karena fungsi moveSlide relatif, kita pastikan targetnya benar
+            // Logika Slide: 0(Intro) -> 1(Teori) -> 2(CaraKerja) -> 3(Input) -> 4(Viz) -> 5(Conclusion)
+            // Sekarang kita di Slide 3. Jadi +1.
+            moveSlide(1); 
+        }
+
+        // --- RENDERING ---
+        function drawTree() {
+            const container = document.getElementById('treeContainer');
+            container.innerHTML = '<svg id="tree-svg" width="100%" height="100%"></svg>';
+            const svg = document.getElementById('tree-svg');
+
+            if(!tree.root) return;
+
+            // Start at 50% width, 10% height. Offset 25% width.
+            calcNodePositions(tree.root, 50, 10, 25);
+            
+            renderRecursive(tree.root, svg, container);
+        }
+
+        function calcNodePositions(node, x, y, offset) {
+            node.x = x; node.y = y;
+            const nextOffset = offset * 0.55; 
+            if(node.left) calcNodePositions(node.left, x - offset, y + 15, nextOffset);
+            if(node.right) calcNodePositions(node.right, x + offset, y + 15, nextOffset);
+        }
+
+        function renderRecursive(node, svg, domContainer) {
+            if(node.left) drawLine(node, node.left, svg);
+            if(node.right) drawLine(node, node.right, svg);
+
+            const el = document.createElement('div');
+            el.className = 'node';
+            el.id = `node-${sanitize(node.val)}`;
+            el.style.left = `${node.x}%`;
+            el.style.top = `${node.y}%`;
+            el.innerText = node.val;
+            el.title = node.val; 
+            domContainer.appendChild(el);
+
+            if(node.left) renderRecursive(node.left, svg, domContainer);
+            if(node.right) renderRecursive(node.right, svg, domContainer);
+        }
+
+        function drawLine(p, c, svg) {
+            const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            path.classList.add('connector');
+            path.id = `path-${sanitize(p.val)}-${sanitize(c.val)}`;
+            
+            svg.setAttribute('viewBox', '0 0 100 100');
+            svg.setAttribute('preserveAspectRatio', 'none');
+
+            const d = `M ${p.x} ${p.y} C ${p.x} ${p.y + 10}, ${c.x} ${c.y - 10}, ${c.x} ${c.y}`;
+            path.setAttribute('d', d);
+            svg.appendChild(path);
+        }
+
+        // --- SEARCH ANIMATION ---
+        async function executeSearch() {
+            const target = document.getElementById('searchVal').value.trim();
+            if(!target) return;
+
+            resetTreeVisuals();
+            log(`> START SCAN: "${target}"`, 'white');
+
+            let curr = tree.root;
+            let found = false;
+
+            while(curr) {
+                const id = `node-${sanitize(curr.val)}`;
+                const el = document.getElementById(id);
+                
+                el.classList.add('scanning');
+                log(`Mengecek Node: [${curr.val}]...`, 'var(--primary)');
+                await sleep(1000);
+
+                if(target.toLowerCase() === curr.val.toLowerCase()) {
+                    el.classList.remove('scanning');
+                    el.classList.add('found');
+                    log(`SUCCESS: "${curr.val}" ditemukan!`, 'var(--success)');
+                    found = true;
+                    break;
+                }
+
+                let next = null;
+                let dirText = "";
+
+                if(target.toLowerCase() < curr.val.toLowerCase()) {
+                    dirText = "KIRI (<)";
+                    next = curr.left;
+                } else {
+                    dirText = "KANAN (>)";
+                    next = curr.right;
+                }
+
+                log(`Logika: "${target}" vs "${curr.val}" -> ${dirText}`, '#a1a1aa');
+                el.classList.remove('scanning');
+                el.classList.add('rejected');
+
+                if(next) {
+                    const pathId = `path-${sanitize(curr.val)}-${sanitize(next.val)}`;
+                    const pEl = document.getElementById(pathId);
+                    if(pEl) {
+                        pEl.classList.add('active');
+                        await sleep(500);
+                        pEl.classList.remove('active'); 
+                        pEl.style.stroke = "#4b5563"; 
+                    }
+                }
+
+                curr = next;
+                await sleep(500);
+            }
+
+            if(!found) log(`ERROR: "${target}" tidak ditemukan.`, 'var(--error)');
+        }
+
+        // --- UTILS ---
+        function moveSlide(dir) {
+            // Re-query slides in case DOM updated (safe practice)
+            const allSlides = document.querySelectorAll('.slide');
+            allSlides[currentSlide].classList.remove('active');
+            
+            currentSlide = (currentSlide + dir + allSlides.length) % allSlides.length;
+            
+            allSlides[currentSlide].classList.add('active');
+        }
+        function resetTreeVisuals() {
+            document.querySelectorAll('.node').forEach(n => n.className = 'node');
+            document.querySelectorAll('path').forEach(p => { p.className = 'connector'; p.style.stroke = ''; });
+            document.getElementById('terminalLog').innerHTML = '';
+        }
+        function sanitize(str) { return str.replace(/\s+/g, '-').toLowerCase(); }
+        function log(msg, color) {
+            const term = document.getElementById('terminalLog');
+            const l = document.createElement('div');
+            l.style.color = color; l.style.marginBottom = '5px';
+            l.innerText = msg;
+            term.appendChild(l);
+            term.scrollTop = term.scrollHeight;
+        }
+        function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+    </script>
+</body>
+                      </html>
